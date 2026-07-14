@@ -1,0 +1,26 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.dll
+*.pdb
+
+## Secrets
+appsettings.*.local.json
+**/secrets.json
+.env
+.env.*
+
+## OS / IDE
+Thumbs.db
+Desktop.ini
+.idea/
+*.swp
+
+## Local exports / temp
+tmp/
+temp/
+*.csv
+!docs/**/*.md

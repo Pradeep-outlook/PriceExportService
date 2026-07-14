@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PriceExportService.Application/PriceExportService.Application.csproj" />
+    <Project Path="src/PriceExportService.Domain/PriceExportService.Domain.csproj" />
+    <Project Path="src/PriceExportService.Infrastructure/PriceExportService.Infrastructure.csproj" />
+    <Project Path="src/PriceExportService.Worker/PriceExportService.Worker.csproj" />
+  </Folder>
+</Solution>

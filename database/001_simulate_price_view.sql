@@ -1,0 +1,19 @@
+-- Phase 0 / historical note:
+-- Original sketch used SQL Server-style types. For this POC we use Oracle XE 21 (Docker).
+--
+-- Use these scripts instead:
+--   002_oracle_xe_create_user.sql   → create PRICE_EXPORT user on XEPDB1
+--   003_oracle_xe_table_and_seed.sql → table + seed data (as PRICE_EXPORT)
+--
+-- Production later: same columns from a real VIEW; swap only the SQL source in Infrastructure.
+
+-- Conceptual shape (Oracle):
+-- CREATE TABLE price_export_rows (
+--     fill_stn_id    VARCHAR2(50) NOT NULL,
+--     fill_stn_name  VARCHAR2(200),
+--     pos_srl        VARCHAR2(50),
+--     pos_descr      VARCHAR2(500),
+--     stock_units    NUMBER(18,3),
+--     bar_code       VARCHAR2(100),
+--     plu_price      NUMBER(18,4)
+-- );

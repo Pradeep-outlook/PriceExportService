@@ -1,0 +1,13 @@
+---
+description: How to maintain learning docs in this repo
+globs: docs/**/*.md
+alwaysApply: false
+---
+
+# Learning docs
+
+- Keep topics split across numbered files (`01-` … `08-`, plus `phases.md`)
+- Add new topic files when needed and link them from `docs/README.md`
+- Prefer short, scannable notes over long essays
+- Issues go in `07-issues-and-resolutions.md` with date + symptom/cause/fix/lesson
+- Do not invent Oracle production details — record what the user provides

@@ -1,0 +1,33 @@
+---
+description: Core conventions for PriceExportService learning POC
+alwaysApply: true
+---
+
+# PriceExportService
+
+## How we work
+- Teach in **phases**: small steps, show exact file paths, copy-paste friendly code
+- Do not dump the whole solution at once unless the user asks
+- When the user says to add learning notes, update the matching file under `docs/` (not a single mega-file)
+- Log real problems in `docs/07-issues-and-resolutions.md` (symptom → cause → fix → lesson)
+
+## Architecture (Clean / Onion-style)
+- Style: **Clean Architecture** (Onion dependency rule: dependencies point inward)
+- Flow: DB/view (per site) → common row model → aggregator formatter/massage → CSV → Microsoft Graph → SharePoint
+- Common columns: `Fill_stn_id`, `Fill_Stn_name`, `pos_Srl`, `pos_Descr`, `stock_units`, `bar_code`, `plu_price`
+- Project refs only: Domain→∅; Application→Domain; Infrastructure→Application+Domain; Worker→Application+Infrastructure
+- Domain: models only — no SQL, Graph, CSV, or hosting packages
+- Application: orchestration + formatters + interfaces (ports); never references Infrastructure
+- Infrastructure: implements ports (Persistence, SharePoint/Graph, Csv)
+- Worker: composition root only (timer, DI, config) — no business rules
+- Learning uses a **local table** simulating the Oracle **view**; production swaps only the SQL source in Infrastructure
+- Aggregator differences belong in formatters/config, not duplicated SQL per aggregator when avoidable
+
+## Stack intent
+- .NET Worker / Windows Service style app
+- Local DB for simulation first; Oracle on-prem later
+- No mapped-drive delivery as the target design — Microsoft Graph upload
+
+## Safety
+- Never commit secrets, client secrets, connection strings with passwords, or `.env` with credentials
+- Prefer `appsettings.Development.json` locally and user secrets / env vars for sensitive values
