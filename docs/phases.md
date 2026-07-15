@@ -20,19 +20,20 @@ When a phase is finished, mark it `[x]` here (ask the agent to update if you wan
 - [x] **Phase 1** — .NET Worker solution skeleton (projects, Clean Architecture refs, Worker host)
 - [x] **Phase 2** — Read Oracle XE data with Dapper (`PriceRow`, `IPriceRowReader`, per-site query, Worker smoke/debug)
 - [x] **Phase 3** — Aggregator formatters + CSV generation (Talabat; Instashop mapping later)
-- [ ] **Phase 4** — Microsoft Graph auth + SharePoint upload ← **next**
-- [ ] **Phase 5** — Orchestration polish, retries, export run logging
+- [x] **Phase 4** — Microsoft Graph auth + SharePoint upload
+- [ ] **Phase 5** — Orchestration polish, retries, export run logging ← **next**
 - [ ] **Phase 6** — (Later) Point data access at real Oracle view
+- [ ] **Phase 7** — (Later) Azure Timer Function host; Oracle stays on‑prem (hybrid connectivity)
 
-## Phase 4 sub-steps (next)
+## Phase 4 sub-steps
 
 | Step | What |
 |------|------|
-| 0 | Prerequisites: Entra app + SharePoint site/folders (see docs 03 + 04) |
-| 1 | Application port `ISharePointFileUploader` |
-| 2 | Infrastructure: Graph client (Azure.Identity + Microsoft.Graph) |
-| 3 | Upload after CSV write in `ExportRunner` (or upload stream) |
-| 4 | Smoke: file appears in SharePoint folder |
+| 0 | Prerequisites: Entra app + SharePoint site/folders (see docs 03 + 04) — done |
+| 1 | Application port `ISharePointFileUploader` — done |
+| 2 | Infrastructure: Graph client (Azure.Identity + Microsoft.Graph) — done |
+| 3 | Upload after CSV write in `ExportRunner` — done |
+| 4 | Smoke: file appears in SharePoint folder — done |
 
 ## What later phases deliver
 
@@ -41,3 +42,4 @@ When a phase is finished, mark it `[x]` here (ask the agent to update if you wan
 | 4 | Auth + upload CSV to SharePoint via Graph |
 | 5 | Retries, richer run logging |
 | 6 | Swap SQL source to real Oracle view |
+| 7 | Code in Azure (Timer Function); DB remains on‑prem — needs hybrid (e.g. Hybrid Connection). See [16](16-secrets-certs-worker-vs-functions.md) |

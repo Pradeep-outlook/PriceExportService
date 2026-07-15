@@ -8,6 +8,10 @@
 | Composition root | Worker: where DI wires interfaces to concrete types |
 | Microsoft Graph | Unified API for Microsoft 365 |
 | Entra ID | Azure AD — identity tenant for app registration |
+| Personal Microsoft account (MSA) | Consumer identity (Outlook.com / live.com). Can open Azure Portal sometimes; **not** enough alone for M365 admin + SharePoint app-only |
+| Work or school account | Entra member user, often `user@{tenant}.onmicrosoft.com` — required for M365 admin center and licensed SharePoint |
+| `*.onmicrosoft.com` | Default cloud domain for a tenant when you have no custom domain |
+| Tenant name | Short name in SharePoint/Exchange URLs, e.g. `pradeeprao17outlook` → `https://pradeeprao17outlook.sharepoint.com` |
 | Client credentials | App-only auth (no user signed in) — good for Windows services |
 | Site / Drive / DriveItem | SharePoint site → document library → file or folder |
 | Aggregator | External channel (e.g. Talabat, Instashop) with its own CSV shape |

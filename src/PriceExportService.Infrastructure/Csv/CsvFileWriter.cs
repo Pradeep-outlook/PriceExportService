@@ -12,8 +12,12 @@ public sealed class CsvFileWriter : ICsvFileWriter
     {
         Directory.CreateDirectory(outputDirectory);
 
+        //var fileName =
+        //    $"{export.AggregatorName}_{export.SiteId}_{DateTime.UtcNow:yyyyMMddHHmmss}.csv";
+
         var fileName =
-            $"{export.AggregatorName}_{export.SiteId}_{DateTime.UtcNow:yyyyMMddHHmmss}.csv";
+            $"{export.AggregatorName}_{export.SiteId}.csv";
+            
         var path = Path.Combine(outputDirectory, fileName);
 
         var sb = new StringBuilder();

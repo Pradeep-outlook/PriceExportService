@@ -1,5 +1,7 @@
 # Auth and permissions
 
+**Hands-on app registration (why / how / consent):** see [14-entra-app-registration.md](14-entra-app-registration.md).
+
 ## Personal Microsoft account vs what this POC needs
 
 | What you have | What it gives you | Enough for Phase 4 (app → SharePoint)? |
@@ -24,6 +26,73 @@ That gives you a real org-style tenant for learning Graph + SharePoint without a
 - Temporary: **mock** `ISharePointFileUploader` that only logs “would upload” (keeps Phase 4 code shape).
 - Or short **Microsoft 365 trial** if offered in your region.
 - Avoid redesigning the Worker around personal OneDrive + interactive login unless you explicitly want that experiment.
+
+### Path we actually used (personal → M365 Basic + SharePoint)
+
+Learning notes from setting up a **solo / individual** tenant (not a company IT account). Pain points took ~1 day — worth remembering.
+
+#### What went wrong at first
+
+| Pain | Why |
+|------|-----|
+| Azure Portal worked with a **personal** email | Portal access ≠ work/school M365 admin |
+| **Microsoft 365 admin center** blocked personal login | Admin center needs a **work or school** account in an Entra tenant |
+| No SharePoint until a license existed | App registration alone does not create `*.sharepoint.com` |
+
+#### What fixed it
+
+1. In the Azure / Entra tenant, a **work-style user** was created / name edited so the UPN looked like:
+   - `pradeep.rao@pradeeprao17outlook.onmicrosoft.com`
+   - Pattern: `{user}@{tenant-name}.onmicrosoft.com`
+2. After that, **both** could sign into Azure Portal:
+   - personal Microsoft account (guest / linked style access — limited for M365 admin)
+   - the new `*.onmicrosoft.com` user (real work/school identity)
+3. Only the **work/school** user could open **Microsoft 365 admin center**.
+4. Purchased **Microsoft 365 Basic** and assigned the license to that work user.
+5. SharePoint home for the tenant:
+   - `https://pradeeprao17outlook.sharepoint.com/`
+   - Pattern: `https://{tenant-name}.sharepoint.com/`
+
+#### VAT / billing gotcha (individual purchase)
+
+Checkout asked for a **VAT registration number**. As a private individual you often **do not** have a company VAT ID.
+
+- In this case, entering a placeholder like `0000000` allowed the purchase to complete (region / form–dependent).
+- Prefer checking Microsoft’s billing help for your country if purchase is blocked; placeholders are a last resort and may not be valid everywhere.
+- Keep the invoice / confirmation email; license assignment can take a few minutes after purchase.
+
+#### After license: how to “find” SharePoint
+
+1. Confirm the license is **Assigned** on the user in M365 admin → **Users**.
+2. Wait a short while (propagation).
+3. Open `https://{tenant-name}.sharepoint.com/` in a browser while signed in as the **licensed work account**.
+4. Or: [office.com](https://www.office.com) → app launcher → **SharePoint**.
+
+#### Useful habits for next time
+
+| Tip | Why it helps |
+|-----|----------------|
+| Decide **one primary admin account** (`*.onmicrosoft.com`) and use it for admin center, Entra app reg, and SharePoint | Avoids “works in Portal, fails in Admin” confusion |
+| Treat **personal MSA** and **work/school** as different identities | Same human, different capabilities |
+| Write down: Tenant name, Tenant ID, primary admin UPN, SharePoint root URL | Needed for Graph site resolution and app registration |
+| Create app registration **in the same tenant** as SharePoint | Client credentials must match the site’s directory |
+| Assign license **before** expecting Teams/SharePoint/OneDrive icons | Unlicensed users often see empty or access errors |
+| Prefer a dedicated **Team site** under `/sites/...` for the POC (not only the root) | Cleaner folders; easier to grant `Sites.Selected` later |
+| Never put client secrets in docs or chat history long-term | Use user secrets / password manager |
+
+#### Our tenant cheat-sheet (POC)
+
+| Item | Value (learning tenant) |
+|------|-------------------------|
+| Work admin UPN | `pradeep.rao@pradeeprao17outlook.onmicrosoft.com` |
+| SharePoint **site** URL (for Graph) | `https://pradeeprao17outlook.sharepoint.com` |
+| Document library | Default **Documents** (`Shared Documents` in URLs) |
+| Folder layout | Flat: `Exports/Talabat/`, `Exports/Instashop/` — **no** folder per filling station |
+| Product used | Microsoft 365 Basic (includes SharePoint Online) |
+
+Browser links like `.../Shared%20Documents/Forms/AllItems.aspx?id=...` are **library UI** URLs. For the Worker/Graph we store the **site** URL above + folder paths, not the AllItems.aspx link.
+
+Update Tenant ID / Client ID in the checklist below once the app registration exists. Do **not** store Client Secret here.
 
 ## Do you need a “Microsoft 365 account”?
 
@@ -89,9 +158,10 @@ on every Graph request. In .NET we usually use **Azure.Identity** (`ClientSecret
 
 ## Open for your tenant
 
-- [ ] Tenant id  
-- [ ] App registration created  
-- [ ] Client secret created  
-- [ ] Admin consent granted  
-- [ ] Target SharePoint site URL  
-- [ ] Folder layout (per aggregator / per site?)  
+- [x] Tenant id — in user secrets (`SharePoint:TenantId`)  
+- [x] App registration created — `PriceExportService-Dev`  
+- [x] Client secret created — in user secrets (`SharePoint:ClientSecret`; never commit)  
+- [x] Admin consent granted — `Sites.ReadWrite.All` (Application)  
+- [x] Target SharePoint site URL — `https://pradeeprao17outlook.sharepoint.com`  
+- [x] Folder layout — flat `Exports/Talabat/` + `Exports/Instashop/` (all files per aggregator; no per-site folders)  
+

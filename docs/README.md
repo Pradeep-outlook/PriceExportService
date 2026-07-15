@@ -7,8 +7,12 @@ Ask anytime to add notes to a specific file (e.g. “put this under What is Micr
 | [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) | Folder / layer layout |
 | [01-what-is-microsoft-graph.md](01-what-is-microsoft-graph.md) | What Microsoft Graph is |
 | [02-graph-use-cases.md](02-graph-use-cases.md) | Use cases |
-| [03-auth-and-permissions.md](03-auth-and-permissions.md) | App registration, consents, permissions |
+| [03-auth-and-permissions.md](03-auth-and-permissions.md) | Auth concepts, personal vs work, our M365 setup journey |
+| [14-entra-app-registration.md](14-entra-app-registration.md) | **How-to:** register app, secret, `Sites.ReadWrite.All`, admin consent |
 | [04-sharepoint-file-upload.md](04-sharepoint-file-upload.md) | Sites, drives, folders, upload |
+| [15-graph-sharepoint-file-uploader.md](15-graph-sharepoint-file-uploader.md) | Walkthrough of `GraphSharePointFileUploader` (our code) |
+| [16-secrets-certs-worker-vs-functions.md](16-secrets-certs-worker-vs-functions.md) | Secret expiry vs certs; Worker vs Azure Timer Function + on‑prem DB |
+| [17-file-naming-conflict-and-backup.md](17-file-naming-conflict-and-backup.md) | Stable file names, SharePoint conflict modes, local backup strategy |
 | [05-our-export-architecture.md](05-our-export-architecture.md) | This project's architecture |
 | [10-clean-vs-onion-architecture.md](10-clean-vs-onion-architecture.md) | Clean vs Onion: compare/contrast + how we map layers |
 | [06-oracle-data-and-formatting.md](06-oracle-data-and-formatting.md) | View/table, columns, aggregator massaging |

@@ -1,11 +1,13 @@
 # SharePoint file upload via Graph
 
+**Our uploader class explained line-by-line:** [15-graph-sharepoint-file-uploader.md](15-graph-sharepoint-file-uploader.md).
+
 ## Concepts
 
 ```
 SharePoint site
-  └── Drive (document library, often "Documents")
-        └── Folder(s)     e.g. /Exports/Talabat/SITE001/
+  └── Drive (document library, often "Documents" / "Shared Documents")
+        └── Folder(s)     e.g. /Exports/Talabat/
               └── DriveItem (the CSV file)
 ```
 
@@ -22,7 +24,7 @@ Graph talks in **sites**, **drives**, and **driveItems** — not mapped drive le
 ### Small file upload (concept)
 
 ```http
-PUT https://graph.microsoft.com/v1.0/sites/{site-id}/drive/root:/Exports/Talabat/SITE001/file.csv:/content
+PUT https://graph.microsoft.com/v1.0/sites/{site-id}/drive/root:/Exports/Talabat/file.csv:/content
 Authorization: Bearer {token}
 Content-Type: text/csv
 
@@ -31,14 +33,36 @@ Content-Type: text/csv
 
 SDK equivalent: `GraphServiceClient` → drive item content upload.
 
-## Suggested folder layout (POC)
+## Folder layout (POC — decided)
 
-| Aggregator | Example path under library |
-|------------|----------------------------|
-| Talabat | `Exports/Talabat/{SiteId}/` |
-| Instashop | `Exports/Instashop/{SiteId}/` |
+**No per-site folders.** All Talabat CSVs go in one folder; all Instashop CSVs in another. Distinguish files by **file name** (e.g. include site id / date in the name later if needed).
+
+| Aggregator | Path under Documents library |
+|------------|------------------------------|
+| Talabat | `Exports/Talabat/` |
+| Instashop | `Exports/Instashop/` |
+
+```
+Documents (Shared Documents)
+  └── Exports/
+        ├── Talabat/     ← all Talabat CSV files
+        └── Instashop/   ← all Instashop CSV files
+```
 
 Config-driven paths so SIT/UAT/Prod can differ without code changes.
+
+### Our learning site (root communication site)
+
+| What you see in the browser | Meaning for Graph |
+|-----------------------------|-------------------|
+| `https://pradeeprao17outlook.sharepoint.com/Shared%20Documents/Forms/AllItems.aspx` | Library UI for **Documents** on the **root** site |
+| `...AllItems.aspx?id=%2FShared%20Documents%2FExports%2FInstashop` | Same library, folder `Exports/Instashop` |
+
+**Site URL to use in config (not the AllItems.aspx link):**
+
+`https://pradeeprao17outlook.sharepoint.com`
+
+(`Shared Documents` is the default document library; Graph usually exposes it as the site’s default **drive**.)
 
 ## Clean Architecture placement
 

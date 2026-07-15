@@ -71,6 +71,11 @@ cd C:\Code\Personal\PriceExportService\src\PriceExportService.Worker
 # Set (creates/updates)
 dotnet user-secrets set "Oracle:ConnectionString" "User Id=price_export;Password=PriceExport1;Data Source=localhost:1521/XEPDB1"
 
+# SharePoint / Graph (Phase 4) — never commit these
+dotnet user-secrets set "SharePoint:TenantId" "YOUR-TENANT-ID"
+dotnet user-secrets set "SharePoint:ClientId" "YOUR-CLIENT-ID"
+dotnet user-secrets set "SharePoint:ClientSecret" "YOUR-CLIENT-SECRET-VALUE"
+
 # List
 dotnet user-secrets list
 
