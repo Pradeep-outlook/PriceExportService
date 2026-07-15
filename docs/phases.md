@@ -21,8 +21,8 @@ When a phase is finished, mark it `[x]` here (ask the agent to update if you wan
 - [x] **Phase 2** — Read Oracle XE data with Dapper (`PriceRow`, `IPriceRowReader`, per-site query, Worker smoke/debug)
 - [x] **Phase 3** — Aggregator formatters + CSV generation (Talabat; Instashop mapping later)
 - [x] **Phase 4** — Microsoft Graph auth + SharePoint upload
-- [ ] **Phase 5** — Orchestration polish, retries, export run logging ← **next**
-- [ ] **Phase 6** — (Later) Point data access at real Oracle view
+- [x] **Phase 5** — Orchestration polish, retries, export run logging (Serilog)
+- [ ] **Phase 6** — (Later) Point data access at real Oracle view ← **next**
 - [ ] **Phase 7** — (Later) Azure Timer Function host; Oracle stays on‑prem (hybrid connectivity)
 
 ## Phase 4 sub-steps
@@ -34,6 +34,16 @@ When a phase is finished, mark it `[x]` here (ask the agent to update if you wan
 | 2 | Infrastructure: Graph client (Azure.Identity + Microsoft.Graph) — done |
 | 3 | Upload after CSV write in `ExportRunner` — done |
 | 4 | Smoke: file appears in SharePoint folder — done |
+
+## Phase 5 sub-steps
+
+| Step | What |
+|------|------|
+| 0 | Plan / checklist (this section) — Serilog + Functions-friendly logging decided — done |
+| 1 | Wire **Serilog** in Worker; richer `ExportRunner` logs via `ILogger` (start, per aggregator, backup, upload, duration, success/fail) — done |
+| 2 | Per-aggregator error isolation + richer `ExportRunResult` (Worker logs outcomes clearly) — done |
+| 3 | Graph upload retries with simple backoff (429 / transient) — done |
+| 4 | Smoke: Serilog + SharePoint happy path — done; **automated retry tests still TODO** (see [11-smoke-tests.md](11-smoke-tests.md)) |
 
 ## What later phases deliver
 

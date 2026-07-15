@@ -1,4 +1,5 @@
 using Dapper;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Oracle.ManagedDataAccess.Client;
 using PriceExportService.Application.Abstractions;
@@ -6,7 +7,9 @@ using PriceExportService.Domain;
 
 namespace PriceExportService.Infrastructure.Persistence;
 
-public sealed class OraclePriceRowReader(IOptions<OracleOptions> options) : IPriceRowReader
+public sealed class OraclePriceRowReader(
+    IOptions<OracleOptions> options,
+    ILogger<OraclePriceRowReader> logger) : IPriceRowReader
 {
     // Aliases map Oracle columns → PriceRow properties for Dapper
     private const string Sql = """
@@ -26,6 +29,8 @@ public sealed class OraclePriceRowReader(IOptions<OracleOptions> options) : IPri
         string siteId,
         CancellationToken cancellationToken = default)
     {
+        logger.LogDebug("Querying price rows for site {SiteId}", siteId);
+
         var connectionString = options.Value.ConnectionString;
         await using var connection = new OracleConnection(connectionString);
         await connection.OpenAsync(cancellationToken);
@@ -33,6 +38,12 @@ public sealed class OraclePriceRowReader(IOptions<OracleOptions> options) : IPri
         var rows = await connection.QueryAsync<PriceRow>(
             new CommandDefinition(Sql, new { siteId }, cancellationToken: cancellationToken));
 
-        return rows.ToList();
+        var list = rows.ToList();
+        logger.LogInformation(
+            "Oracle returned {RowCount} row(s) for site {SiteId}",
+            list.Count,
+            siteId);
+
+        return list;
     }
 }

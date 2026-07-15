@@ -46,13 +46,42 @@ Fail: table missing, wrong schema, or 0 rows.
 Pass: can open Oracle + map columns  
 Fail: ORA- errors, empty result, wrong mapping.
 
-### After CSV / Graph (Phases 3–4 — later)
+### After CSV / Graph (Phases 3–4)
 
 - CSV file appears with expected headers for one aggregator.
 - File shows up in the SharePoint folder (or Graph returns success).
 
 Pass: pipeline produced and delivered a file  
 Fail: auth error, empty file, wrong path.
+
+### After Phase 5 (logging + retries)
+
+Manual smoke (happy path):
+
+- Serilog shows: run start → rows → per aggregator (staging → backup → upload → success) → host cycle OK.
+- Files still appear in SharePoint; staging deleted after upload.
+
+Pass: rich logs + upload works  
+Fail: silent Worker loop, missing run/aggregator logs, or upload without backup.
+
+**Do not rely on temporary debug throws** (e.g. forced `HttpRequestException` in `UploadOnceAsync`) for ongoing verification — remove those after a one-off check. Cover retries with automated tests instead (below).
+
+---
+
+## Required automated tests (TODO — not written yet)
+
+Phase 5 behaviour should get **unit/integration tests** so we do not keep fake failures in production code. Track as a follow-up (xUnit + mocks; no live Graph required for most of these).
+
+| # | Case | Why |
+|---|------|-----|
+| 1 | **Transient Graph failure then success** | First attempt throws transient (e.g. `HttpRequestException` / simulated 429); second succeeds → upload OK; warning logged; backoff applied |
+| 2 | **Exhausted retries** | All attempts transient → final failure after `MaxRetryAttempts`; staging kept (ExportRunner) |
+| 3 | **Non-transient fails fast** | e.g. 401/403-style / `InvalidOperationException` → **no** retry |
+| 4 | **Stream reset between attempts** | Seekable stream `Position` reset to 0 before each attempt (retry must re-read CSV bytes) |
+| 5 | **Per-aggregator isolation** | One aggregator fails upload → other aggregators still run; `ExportRunResult.Outcomes` reflects partial success |
+| 6 | **Backup skip / save** | `BackupEnabled=false` skips; `true` writes under `BackupDirectory` |
+
+Suggested shape later: extract or mock around `UploadOnceAsync` / inject a test double for Graph calls; assert attempt count + delays (fake `TimeProvider` or injectable delay). Prefer this over debugger-only checks.
 
 ---
 

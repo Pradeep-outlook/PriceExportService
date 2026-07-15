@@ -169,7 +169,7 @@ Graph’s “get site by path” form is `{hostname}:` or `{hostname}:/{server-r
 |----------|----------------|
 | Read Oracle / format CSV | `ExportRunner`, formatters, `ICsvFileWriter` |
 | Choose Talabat vs Instashop folder | `ExportRunner` builds `Exports/{AggregatorName}` |
-| Retries on 429 / transient errors | Phase 5 |
+| Retries on 429 / transient errors | Phase 5 — done in this class; **unit tests still TODO** (see [11-smoke-tests.md](11-smoke-tests.md)) |
 | Create missing folders automatically | Folders created manually in Step 0 (or add later) |
 | Mapped network drives | Never — Graph only |
 

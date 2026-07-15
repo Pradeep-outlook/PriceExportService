@@ -1,9 +1,10 @@
 using System.Text;
+using Microsoft.Extensions.Logging;
 using PriceExportService.Application.Formatting;
 
 namespace PriceExportService.Infrastructure.Csv;
 
-public sealed class CsvFileWriter : ICsvFileWriter
+public sealed class CsvFileWriter(ILogger<CsvFileWriter> logger) : ICsvFileWriter
 {
     public async Task<string> WriteAsync(
         FormattedExport export,
@@ -12,12 +13,9 @@ public sealed class CsvFileWriter : ICsvFileWriter
     {
         Directory.CreateDirectory(outputDirectory);
 
-        //var fileName =
-        //    $"{export.AggregatorName}_{export.SiteId}_{DateTime.UtcNow:yyyyMMddHHmmss}.csv";
-
         var fileName =
             $"{export.AggregatorName}_{export.SiteId}.csv";
-            
+
         var path = Path.Combine(outputDirectory, fileName);
 
         var sb = new StringBuilder();
@@ -30,6 +28,13 @@ public sealed class CsvFileWriter : ICsvFileWriter
         }
 
         await File.WriteAllTextAsync(path, sb.ToString(), Encoding.UTF8, cancellationToken);
+
+        logger.LogDebug(
+            "Wrote staging CSV {Path} for {Aggregator} ({RowCount} data row(s))",
+            path,
+            export.AggregatorName,
+            export.Rows.Count);
+
         return path;
     }
 

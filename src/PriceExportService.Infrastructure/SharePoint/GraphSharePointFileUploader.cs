@@ -1,9 +1,11 @@
 using Azure.Identity;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Graph;
 using Microsoft.Graph.Drives.Item.Items.Item.CreateUploadSession;
 using Microsoft.Graph.Models;
 using PriceExportService.Application.Abstractions;
+using Microsoft.Graph.Models.ODataErrors;
 
 namespace PriceExportService.Infrastructure.SharePoint;
 
@@ -11,10 +13,13 @@ public sealed class GraphSharePointFileUploader : ISharePointFileUploader
 {
     private readonly GraphServiceClient _graph;
     private readonly SharePointOptions _options;
-
-    public GraphSharePointFileUploader(IOptions<SharePointOptions> options)
+    private readonly ILogger<GraphSharePointFileUploader> _logger;
+    public GraphSharePointFileUploader(
+        IOptions<SharePointOptions> options,
+        ILogger<GraphSharePointFileUploader> logger)
     {
         _options = options.Value;
+        _logger = logger;
 
         if (string.IsNullOrWhiteSpace(_options.TenantId) ||
             string.IsNullOrWhiteSpace(_options.ClientId) ||
@@ -40,17 +45,78 @@ public sealed class GraphSharePointFileUploader : ISharePointFileUploader
     }
 
     public async Task UploadAsync(
-        Stream content,
-        string fileName,
-        string folderRelativePath,
-        CancellationToken cancellationToken = default)
+     Stream content,
+     string fileName,
+     string folderRelativePath,
+     CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentException.ThrowIfNullOrWhiteSpace(folderRelativePath);
         ArgumentNullException.ThrowIfNull(content);
 
         var conflictBehavior = NormalizeConflictBehaviour(_options.ConflictBehaviour);
+        var itemPath = $"{folderRelativePath.Trim('/')}/{fileName}";
+        var maxAttempts = Math.Max(0, _options.MaxRetryAttempts) + 1;
+        var baseDelay = TimeSpan.FromSeconds(Math.Max(1, _options.RetryBaseDelaySeconds));
 
+        _logger.LogInformation(
+            "Graph upload starting: {ItemPath} (ConflictBehaviour={ConflictBehaviour}, MaxAttempts={MaxAttempts})",
+            itemPath,
+            conflictBehavior,
+            maxAttempts);
+
+        Exception? lastError = null;
+
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            try
+            {
+                if (content.CanSeek)
+                {
+                    content.Position = 0;
+                }
+
+                await UploadOnceAsync(content, itemPath, conflictBehavior, cancellationToken);
+                return;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+            {
+                lastError = ex;
+
+                if (!IsTransient(ex) || attempt >= maxAttempts)
+                {
+                    _logger.LogError(
+                        ex,
+                        "Graph upload failed for {ItemPath} on attempt {Attempt}/{MaxAttempts} (no more retries)",
+                        itemPath,
+                        attempt,
+                        maxAttempts);
+                    throw;
+                }
+
+                var delay = baseDelay * Math.Pow(2, attempt - 1);
+                _logger.LogWarning(
+                    ex,
+                    "Graph upload transient failure for {ItemPath} on attempt {Attempt}/{MaxAttempts}; retrying in {DelaySeconds:0}s",
+                    itemPath,
+                    attempt,
+                    maxAttempts,
+                    delay.TotalSeconds);
+
+                await Task.Delay(delay, cancellationToken);
+            }
+        }
+
+        throw lastError ?? new InvalidOperationException($"Graph upload failed for '{itemPath}'.");
+    }
+    private async Task UploadOnceAsync(
+    Stream content,
+    string itemPath,
+    string conflictBehavior,
+    CancellationToken cancellationToken)
+    {
+        
+        
         var siteIdentifier = ToGraphSiteIdentifier(_options.SiteUrl);
         var site = await _graph.Sites[siteIdentifier]
             .GetAsync(cancellationToken: cancellationToken)
@@ -61,9 +127,12 @@ public sealed class GraphSharePointFileUploader : ISharePointFileUploader
             .GetAsync(cancellationToken: cancellationToken)
             ?? throw new InvalidOperationException("Default document library (drive) not found for the site.");
 
-        var itemPath = $"{folderRelativePath.Trim('/')}/{fileName}";
+        _logger.LogDebug(
+            "Resolved SharePoint site {SiteId} drive {DriveId} for {SiteUrl}",
+            site.Id,
+            drive.Id,
+            _options.SiteUrl);
 
-        // replace: simple PUT is enough and common for POC
         if (conflictBehavior == "replace")
         {
             await _graph.Drives[drive.Id!]
@@ -71,16 +140,22 @@ public sealed class GraphSharePointFileUploader : ISharePointFileUploader
                 .ItemWithPath(itemPath)
                 .Content
                 .PutAsync(content, cancellationToken: cancellationToken);
+
+            _logger.LogInformation("Graph upload succeeded (replace PUT): {ItemPath}", itemPath);
             return;
         }
 
-        // rename / fail: conflictBehavior is set on createUploadSession
         await UploadWithSessionAsync(
             drive.Id!,
             itemPath,
             content,
             conflictBehavior,
             cancellationToken);
+
+        _logger.LogInformation(
+            "Graph upload succeeded (session, ConflictBehaviour={ConflictBehaviour}): {ItemPath}",
+            conflictBehavior,
+            itemPath);
     }
 
     private async Task UploadWithSessionAsync(
@@ -90,7 +165,6 @@ public sealed class GraphSharePointFileUploader : ISharePointFileUploader
         string conflictBehavior,
         CancellationToken cancellationToken)
     {
-        // LargeFileUploadTask needs a seekable stream
         Stream uploadStream = content;
         if (!content.CanSeek)
         {
@@ -145,6 +219,29 @@ public sealed class GraphSharePointFileUploader : ISharePointFileUploader
             _ => throw new InvalidOperationException(
                 $"SharePoint:ConflictBehaviour must be replace, rename, or fail. Got '{value}'.")
         };
+    }
+
+    private static bool IsTransient(Exception ex)
+    {
+        if (ex is HttpRequestException or IOException or TimeoutException)
+        {
+            return true;
+        }
+
+        // TaskCanceledException often means HTTP timeout (not user cancel — that was filtered above)
+        if (ex is TaskCanceledException)
+        {
+            return true;
+        }
+
+        if (ex is ODataError odata)
+        {
+            var code = odata.ResponseStatusCode;
+            return code is 408 or 429 or 500 or 502 or 503 or 504;
+        }
+
+        // Nested Graph / SDK wrappers
+        return ex.InnerException is not null && IsTransient(ex.InnerException);
     }
 
     /// <summary>
